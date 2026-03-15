@@ -1,0 +1,13 @@
+services:
+  zhihu:
+    build: .
+    container_name: zhihu-feed
+    # user:
+    #   1000:1000
+    ports:
+      - "6080:80"
+    volumes:
+      - .qwen:/home/ubuntu/.qwen
+      - .claude:/home/ubuntu/.claude
+      - .claude.json:/home/ubuntu/.claude.json
+      - .:/home/ubuntu/workspace
