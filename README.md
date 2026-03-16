@@ -98,12 +98,20 @@ python3 src/follow_users.py --batch-size 50
 ### 3. zhihu_feed_api.py - 收集推送流
 
 ```bash
+# 收集最近 7 天的内容（默认）
 python3 src/zhihu_feed_api.py
+
+# 自定义回溯天数
+python3 src/zhihu_feed_api.py --days-back 7
 ```
+
+**参数：**
+- `--days-back <num>`: 回溯天数（默认：7）
 
 **输出：**
 - `output/zhihu_feed/feed_YYYY-MM-DD.json` - 推送数据
 - `output/zhihu_feed/summary_YYYY-MM-DD.json` - 每日总结
+- `output/zhihu_feed/raw/api_responses_YYYY-MM-DD.json` - 原始 API 数据
 
 ### 4. generate_daily_report.py - 生成每日报告
 
@@ -161,6 +169,35 @@ print(f'\n今日高赞 Top 3:')
 for i in r['today']['summary']['top_liked'][:3]:
     print(f'  {i[\"likes\"]}赞 - {i[\"user\"]}: {i[\"title\"][:50]}')
 "
+```
+
+---
+
+## 环境配置
+
+### DISPLAY 环境变量
+
+运行浏览器自动化脚本前，需要设置 DISPLAY 环境变量：
+
+```bash
+export DISPLAY=:1.0
+```
+
+或者在命令前直接指定：
+
+```bash
+DISPLAY=:1.0 python3 src/zhihu_feed_api.py --days-back 7
+```
+
+### 依赖安装
+
+```bash
+# 系统依赖
+apt-get update && apt-get install -y python3-pip
+
+# Python 依赖
+pip3 install playwright
+python3 -m playwright install chromium
 ```
 
 ---
