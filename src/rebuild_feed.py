@@ -29,7 +29,6 @@ MD_DIR = os.path.join(FEED_DIR, "markdown")
 from zhihu_feed_processor import (
     get_date_str,
     generate_feed_from_raw,
-    save_summary,
     load_feed_data,
     process_api_response,
     deduplicate_items,
@@ -110,9 +109,6 @@ def rebuild_feed(date_str: str, to_markdown: bool = False) -> bool:
 
     print(f"已生成 feed: {filename} ({len(unique_items)} 条)")
 
-    # 生成总结
-    save_summary(date_str, unique_items, FEED_DIR, is_daily=True)
-
     # 生成 Markdown
     if to_markdown:
         os.makedirs(MD_DIR, exist_ok=True)
@@ -137,11 +133,47 @@ def rebuild_all(to_markdown: bool = False) -> list:
     Returns:
         成功重建的日期列表
     """
+    import re
+    from datetime import datetime, timezone, timedelta
+
     success = []
+
+    # 从内容中提取所有唯一的日期
+    BEIJING_TZ = timezone(timedelta(hours=8))
+
+    def timestamp_to_date(ts):
+        try:
+            if isinstance(ts, (int, float)):
+                if ts < 10000000000:
+                    ts *= 1000
+                dt = datetime.fromtimestamp(ts / 1000, tz=BEIJING_TZ)
+                return dt.strftime("%Y-%m-%d")
+        except:
+            pass
+        return None
+
+    dates = set()
     raw_files = sorted(glob(os.path.join(RAW_DIR, "api_responses_*.jsonl")))
 
     for raw_file in raw_files:
-        date_str = raw_file.split('_')[-1].replace('.json', '')
+        with open(raw_file, 'r', encoding='utf-8') as f:
+            for line in f:
+                line = line.strip()
+                if line:
+                    try:
+                        record = json.loads(line)
+                        data = record.get('data', {}).get('data', [])
+                        for item in data:
+                            created_time = item.get('created_time')
+                            date = timestamp_to_date(created_time)
+                            if date:
+                                dates.add(date)
+                    except:
+                        pass
+
+    print(f"从内容中找到 {len(dates)} 个唯一日期")
+
+    for date_str in sorted(dates, reverse=True):
         print(f"\n处理：{date_str}")
         if rebuild_feed(date_str, to_markdown=to_markdown):
             success.append(date_str)

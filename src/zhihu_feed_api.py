@@ -21,7 +21,6 @@ from zhihu_feed_processor import (
     deduplicate_items,
     group_items_by_date,
     save_feed_data,
-    save_summary,
     timestamp_to_date,
 )
 
@@ -201,12 +200,12 @@ def collect_feed(page, raw_dir, days_back=7):
 
     # 滚动页面触发 API 请求，直到收集到目标日期的内容
     scroll_count = 0
-    max_scrolls = 5000
+    max_scrolls = 15000  # 增加最大滚动次数
     has_old_content = False
     oldest_date = None
     last_oldest_date = None
     no_progress_count = 0
-    max_no_progress = 50
+    max_no_progress = 200  # 增加无进展容忍度，达到 200 次才停止
 
     while scroll_count < max_scrolls and not has_old_content and no_progress_count < max_no_progress:
         page.evaluate("window.scrollBy(0, 500)")
@@ -319,45 +318,11 @@ def run_collection(days_back=7):
             # 保存每天的数据
             print("\n按日期保存...")
             total = 0
-            today_summary = None
-            yesterday_summary = None
 
             for date_str, date_items in sorted(items_by_date.items(), reverse=True):
                 save_feed_data(date_str, date_items, FEED_DIR)
-                summary = save_summary(date_str, date_items, FEED_DIR, is_daily=True)
-
-                if date_str == get_date_str(0):
-                    today_summary = summary
-                elif date_str == get_date_str(1):
-                    yesterday_summary = summary
-
                 print(f"  {date_str}: {len(date_items)} 条")
                 total += len(date_items)
-
-            # 生成昨日和今日对比总结
-            if today_summary and yesterday_summary:
-                comparison = {
-                    "generated_at": get_timestamp(),
-                    "today": {
-                        "date": get_date_str(0),
-                        "total": today_summary["total"],
-                        "by_type": today_summary["by_type"],
-                        "top_liked": today_summary["top_liked"][:10],
-                        "top_commented": today_summary["top_commented"][:10]
-                    },
-                    "yesterday": {
-                        "date": get_date_str(1),
-                        "total": yesterday_summary["total"],
-                        "by_type": yesterday_summary["by_type"],
-                        "top_liked": yesterday_summary["top_liked"][:10],
-                        "top_commented": yesterday_summary["top_commented"][:10]
-                    }
-                }
-
-                comparison_file = f"{FEED_DIR}/daily_comparison.json"
-                with open(comparison_file, 'w', encoding='utf-8') as f:
-                    json.dump(comparison, f, ensure_ascii=False, indent=2)
-                print(f"\n✓ 已保存对比总结：{comparison_file}")
 
             print(f"\n{'=' * 60}")
             print(f"完成！共保存 {total} 条数据")
